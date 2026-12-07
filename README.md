@@ -7,7 +7,23 @@ need, kept in one repo so every machine runs the same version.
 |---|---|
 | `skills/pdf-paper-review/SKILL.md` | Skill: read and peer-review a PDF paper (extract → verify equations against page renders → house review format) |
 | `bin/pdf2txt.py` | The extractor the skill calls (PyMuPDF, no other dependencies) |
-| `install.ps1` / `install.sh` | Per-machine bootstrap: link the skills, install the tool, check the dependency |
+| `bootstrap.ps1` / `bootstrap.sh` | One-shot: fetch this repo on a new machine, then install |
+| `install.ps1` / `install.sh` | Per-machine: link the skills, install the tool, check the dependency |
+
+## For an agent asked to install this
+
+You are on a DSH machine and the user pasted this URL. Do exactly this, then report the result:
+
+```powershell
+irm https://raw.githubusercontent.com/AFLuo/dsh-skills/main/bootstrap.ps1 | iex
+```
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AFLuo/dsh-skills/main/bootstrap.sh | bash
+```
+
+Rules: do not write your own PDF extractor; do not add anything to `AGENTS.md`; do not install a
+plugin. If the script cannot write `~/.dsh`, say which path was denied and stop — do not improvise.
 
 ## The whole model in four lines
 
@@ -20,51 +36,57 @@ need, kept in one repo so every machine runs the same version.
 
 ## Install on a new machine
 
-Windows (PowerShell):
+One command; it clones over **HTTPS** (public repo, so no GitHub credentials are needed), falls back
+to a zip/tarball when `git` is missing, and then links everything:
 
 ```powershell
-$r = "$env:USERPROFILE\dsh-skills"
-if (-not (Test-Path $r)) { git clone git@github.com:AFLuo/dsh-skills.git $r }
-& "$r\install.ps1"
+irm https://raw.githubusercontent.com/AFLuo/dsh-skills/main/bootstrap.ps1 | iex
 ```
 
-macOS / Linux:
+```sh
+curl -fsSL https://raw.githubusercontent.com/AFLuo/dsh-skills/main/bootstrap.sh | bash
+```
+
+Or by hand, if you prefer to read before running:
+
+```powershell
+git clone --depth 1 https://github.com/AFLuo/dsh-skills.git "$env:USERPROFILE\dsh-skills"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\dsh-skills\install.ps1"
+```
 
 ```sh
-r="$HOME/dsh-skills"
-[ -d "$r/.git" ] || git clone git@github.com:AFLuo/dsh-skills.git "$r"
-"$r/install.sh"
+git clone --depth 1 https://github.com/AFLuo/dsh-skills.git "$HOME/dsh-skills"
+"$HOME/dsh-skills/install.sh"
 ```
 
 The installer is idempotent and non-destructive: an existing real directory is moved aside
 (`*.bak-<timestamp>`), never deleted.
 
-If PowerShell refuses to run the script (`...因为在此系统上禁止运行脚本`), call it per-invocation
-without touching the machine policy:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\dsh-skills\install.ps1"
-```
+If PowerShell refuses to run the script (`...因为在此系统上禁止运行脚本`), the `-ExecutionPolicy
+Bypass` in the command above is what gets around it for that one invocation; it does not change the
+machine's policy.
 
 ## Update
 
 ```powershell
-git -C "$env:USERPROFILE\dsh-skills" pull
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\dsh-skills\bootstrap.ps1"
 ```
 
-The running session picks the new skill body up on its next load. (`install.ps1` also pulls, so
-re-running it is equivalent.)
+`bootstrap` reuses the existing checkout and the installer pulls first, so this is both "update the
+repo" and "re-sync the machine". A plain `git pull` is enough when only `SKILL.md` changed (the
+harness re-reads the body on every load); re-run the installer when `bin/pdf2txt.py` changed, since
+the tool is copied into `~/.dsh/bin`.
 
 ## Edit
 
-Edit the file in this repo — `~/.dsh/skills/...` is the same file through the link. Commit, push,
-then `pull` on the other machines.
+Edit the file in this repo — `~/.dsh/skills/...` is the same file through the link. Commit, push
+over SSH, then update the other machines.
 
 ## Why not a plugin, and why not an `AGENTS.md` rule
 
-- `~/.dsh/AGENTS.md` is itself per-machine and agent-mediated. A rule that says "install this"
-  means every client must notice, ask for network, write outside its sandbox, and choose to act —
-  and when it fails, it fails silently. This repo *is* the AGENTS.md of the toolchain.
+- `~/.dsh/AGENTS.md` is itself per-machine and agent-mediated. A rule that says "install this" means
+  every client must notice, ask for network, write outside its sandbox, and choose to act — and when
+  it fails, it fails silently. This repo *is* the AGENTS.md of the toolchain.
 - A plugin bundle would be the right answer for distributing to other people. For one person's
   machines it costs a DSH version dependency (bundles must match the running release) to replace a
   six-line installer.
@@ -73,4 +95,5 @@ then `pull` on the other machines.
 
 - `python` (or `python3`) with PyMuPDF — `pip install pymupdf`. The installer checks and offers to
   install it.
-- PowerShell 5.1+ or any POSIX shell.
+- Windows: PowerShell 5.1+. macOS/Linux: any POSIX shell.
+- `git` is optional: the bootstrap falls back to an archive download (but then updates are manual).
