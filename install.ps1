@@ -58,6 +58,19 @@ foreach ($d in @($DshHome, $SkillRoot, $BinRoot)) {
 $skillSrc = Join-Path $Repo 'skills'
 if (-not (Test-Path $skillSrc)) { throw "no skills/ directory in $Repo" }
 
+# Drop links this installer created earlier whose repo directory no longer exists
+# (a renamed or removed skill would otherwise stay on every machine as a dead link).
+foreach ($entry in Get-ChildItem $SkillRoot -Force -ErrorAction SilentlyContinue) {
+    if (-not ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+    $t = $entry.Target
+    if ($t -is [array]) { $t = $t[0] }
+    if ($t -and $t.StartsWith($skillSrc, [StringComparison]::OrdinalIgnoreCase) -and
+        -not (Test-Path -LiteralPath $t)) {
+        cmd /c rmdir "$($entry.FullName)" | Out-Null
+        Write-Ok "removed stale link $($entry.Name)"
+    }
+}
+
 foreach ($src in Get-ChildItem $skillSrc -Directory) {
     $name   = $src.Name
     $target = Join-Path $SkillRoot $name

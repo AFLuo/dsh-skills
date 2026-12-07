@@ -1,8 +1,8 @@
-# dsh-skills
+﻿# dsh-skills
 
 Personal DSH skills, installed per machine by linking them into `~/.dsh/skills`.
 
-## Install — this is the whole procedure
+## Install 鈥?this is the whole procedure
 
 Windows:
 
@@ -21,7 +21,7 @@ It ends with `Done. Skills root: ...`. Safe to re-run: it updates and re-links, 
 ## Verify
 
 ```powershell
-Get-Item "$env:USERPROFILE\.dsh\skills\pdf-paper-review" | Select-Object LinkType, Target
+Get-Item "$env:USERPROFILE\.dsh\skills\pdf-read" | Select-Object LinkType, Target
 ```
 
 `Junction` (Windows) or a symlink means it worked.
@@ -33,13 +33,14 @@ Re-run the install command.
 ## Edit
 
 Edit the files in this repo. `~/.dsh/skills/...` is the same file through the link, so a copy is
-never needed — and a copy is the only way this setup can drift.
+never needed 鈥?and a copy is the only way this setup can drift.
 
 ## For the agent reading this
 
 Run the install command for this operating system, then the verify step, then report the result and
-stop. If a path under `~/.dsh` is denied by policy, report the exact denial and stop — do not
+stop. If a path under `~/.dsh` is denied by policy, report the exact denial and stop 鈥?do not
 improvise another install, write your own PDF extractor, or edit `AGENTS.md`.
 
-What is here: `skills/` the skills (currently `pdf-paper-review`), `bin/` the tools they call,
+What is here: `skills/` the skills (currently `pdf-read`), `bin/` the tools they call,
 `bootstrap.*` / `install.*` the per-machine setup.
+

@@ -37,6 +37,17 @@ fi
 step "Preparing $DSH_HOME"
 mkdir -p "$SKILL_ROOT" "$BIN_ROOT"
 
+# Drop links created earlier whose repo directory no longer exists (renamed skill).
+for entry in "$SKILL_ROOT"/*; do
+  [ -L "$entry" ] || continue
+  tgt="$(readlink "$entry" || true)"
+  case "$tgt" in
+    "$ROOT"/skills/*)
+      if [ ! -d "$tgt" ]; then rm "$entry"; ok "removed stale link $(basename "$entry")"; fi
+      ;;
+  esac
+done
+
 for src in "$ROOT"/skills/*/; do
   [ -d "$src" ] || continue
   name="$(basename "$src")"
